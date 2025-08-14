@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoMatch - Car Recommendation System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .car-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .car-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <header class="bg-blue-600 text-white py-6 shadow-md">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl font-bold text-center">AutoMatch</h1>
+            <p class="text-center mt-2">Find your perfect vehicle match</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="max-w-3xl mx-auto bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-800">Find Your Ideal Car</h2>
+            
+            <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                    <label for="passengers" class="block text-sm font-medium text-gray-700 mb-1">Number of Passengers</label>
+                    <select id="passengers" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        <option value="2">2 (Coupe)</option>
+                        <option value="4">4 (Compact)</option>
+                        <option value="5" selected>5 (Sedan)</option>
+                        <option value="7">7 (SUV)</option>
+                        <option value="8+">8+ (Minivan/Large SUV)</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="priceRange" class="block text-sm font-medium text-gray-700 mb-1">Price Range</label>
+                    <select id="priceRange" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        <option value="20000">Under $20,000</option>
+                        <option value="30000">Under $30,000</option>
+                        <option value="40000" selected>Under $40,000</option>
+                        <option value="50000">Under $50,000</option>
+                        <option value="75000">Under $75,000</option>
+                        <option value="100000">Under $100,000</option>
+                        <option value="100000+">$100,000+</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="carType" class="block text-sm font-medium text-gray-700 mb-1">Vehicle Type</label>
+                    <select id="carType" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        <option value="all" selected>All Types</option>
+                        <option value="luxury">Luxury</option>
+                        <option value="sport">Sport</option>
+                        <option value="comfort">Comfort</option>
+                        <option value="family">Family</option>
+                        <option value="eco">Eco-Friendly</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button id="searchBtn" class="mt-6 w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-md shadow-sm transition duration-150 ease-in-out">
+                Find My Car
+            </button>
+        </div>
+        
+        <div id="loading" class="text-center hidden py-8">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-blue-600 border-r-2 border-blue-600 mb-2"></div>
+            <p class="text-gray-600">Finding your perfect car...</p>
+        </div>
+        
+        <div id="results" class="hidden">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-800">Recommended Vehicles</h2>
+            <div id="carResults" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Car results will be inserted here -->
+            </div>
+            
+            <div class="mt-8 text-center">
+                <button id="refineBtn" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-6 rounded-md shadow-sm transition duration-150 ease-in-out">
+                    Refine Search
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p>© 2023 AutoMatch Car Recommendation System</p>
+            <div class="mt-2 text-sm text-gray-400">
+                <p>Note: This is a demo application. Vehicle data is simulated for demonstration purposes.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Sample car database
+        const carDatabase = [
+            {
+                make: "Toyota",
+                model: "Camry",
+                year: 2023,
+                passengers: 5,
+                price: 26500,
+                type: "comfort",
+                description: "Reliable midsize sedan with excellent fuel economy and comfortable interior.",
+                features: ["Apple CarPlay", "Android Auto", "Safety Sense 2.5"],
+                cityMPG: 28,
+                highwayMPG: 39
+            },
+            {
+                make: "Honda",
+                model: "Accord",
+                year: 2023,
+                passengers: 5,
+                price: 28000,
+                type: "comfort",
+                description: "Sleek design with premium interior and advanced safety features.",
+                features: ["Hybrid Option", "12.3\" Display", "12-speaker Audio"],
+                cityMPG: 29,
+                highwayMPG: 37
+            },
+            {
+                make: "BMW",
+                model: "3 Series",
+                year: 2023,
+                passengers: 5,
+                price: 43500,
+                type: "luxury",
+                description: "Premium compact sports sedan with dynamic handling and upscale cabin.",
+                features: ["Turbocharged Engine", "Digital Cockpit", "Heated Seats"],
+                cityMPG: 23,
+                highwayMPG: 33
+            },
+            {
+                make: "Mercedes-Benz",
+                model: "E-Class",
+                year: 2023,
+                passengers: 5,
+                price: 56000,
+                type: "luxury",
+                description: "Executive sedan with cutting-edge technology and superior comfort.",
+                features: ["MBUX System", "Ambient Lighting", "Driver Assistance"],
+                cityMPG: 22,
+                highwayMPG: 31
+            },
+            {
+                make: "Porsche",
+                model: "911 Carrera",
+                year: 2022,
+                passengers: 4,
+                price: 101500,
+                type: "sport",
+                description: "Iconic sports car with exceptional performance and precision handling.",
+                features: ["Turbocharged Flat-6", "Sport Chrono", "Rear-Wheel Drive"],
+                cityMPG: 18,
+                highwayMPG: 24
+            },
+            {
+                make: "Chevrolet",
+                model: "Suburban",
+                year: 2023,
+                passengers: 8,
+                price: 56900,
+                type: "family",
+                description: "Full-size SUV with ample space and modern technology features.",
+                features: ["4G LTE WiFi", "Power Sliding Console", "Rear Seat Reminder"],
+                cityMPG: 15,
+                highwayMPG: 19
+            },
+            {
+                make: "Toyota",
+                model: "Sienna",
+                year: 2023,
+                passengers: 8,
+                price: 36700,
+                type: "family",
+                description: "Hybrid minivan with versatile seating and excellent reliability.",
+                features: ["AWD Available", "1500W Power Outlet", "Rear Seat Entertainment"],
+                cityMPG: 36,
+                highwayMPG: 36
+            },
+            {
+                make: "Tesla",
+                model: "Model 3",
+                year: 2023,
+                passengers: 5,
+                price: 42990,
+                type: "eco",
+                description: "Premium electric vehicle with long range and autopilot capability.",
+                features: ["Autopilot", "15\" Touchscreen", "Over-the-Air Updates"],
+                cityMPG: 132,
+                highwayMPG: 126
+            },
+            {
+                make: "Audi",
+                model: "A4",
+                year: 2023,
+                passengers: 5,
+                price: 41500,
+                type: "luxury",
+                description: "Refined compact luxury sedan with intuitive technology.",
+                features: ["Virtual Cockpit", "Quattro AWD", "MMI Touch"],
+                cityMPG: 24,
+                highwayMPG: 32
+            },
+            {
+                make: "Subaru",
+                model: "Outback",
+                year: 2023,
+                passengers: 5,
+                price: 27500,
+                type: "family",
+                description: "Crossover with standard AWD and rugged capability.",
+                features: ["X-Mode", "11.6\" Touchscreen", "EyeSight System"],
+                cityMPG: 26,
+                highwayMPG: 32
+            },
+            {
+                make: "Mazda",
+                model: "CX-5",
+                year: 2023,
+                passengers: 5,
+                price: 26500,
+                type: "comfort",
+                description: "Premium compact SUV with agile handling and upscale interior.",
+                features: ["Skyactiv-G Engine", "360° Monitor", "Bose Audio"],
+                cityMPG: 25,
+                highwayMPG: 31
+            },
+            {
+                make: "Lexus",
+                model: "RX 350",
+                year: 2023,
+                passengers: 5,
+                price: 48100,
+                type: "luxury",
+                description: "Luxury midsize SUV with smooth ride and quiet cabin.",
+                features: ["Mark Levinson Audio", "Panoramic Roof", "Lexus Safety System+"],
+                cityMPG: 20,
+                highwayMPG: 27
+            }
+        ];
+
+        // DOM elements
+        const searchBtn = document.getElementById('searchBtn');
+        const refineBtn = document.getElementById('refineBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const carResults = document.getElementById('carResults');
+
+        // Event listeners
+        searchBtn.addEventListener('click', searchCars);
+        refineBtn.addEventListener('click', refineSearch);
+
+        // Function to search cars based on user criteria
+        function searchCars() {
+            // Show loading state
+            document.querySelector('main > div:first-child').classList.add('hidden');
+            loading.classList.remove('hidden');
+            results.classList.add('hidden');
+            
+            // Get user inputs
+            const passengers = parseInt(document.getElementById('passengers').value);
+            const maxPrice = document.getElementById('priceRange').value.includes('+') 
+                ? Infinity 
+                : parseInt(document.getElementById('priceRange').value);
+            const type = document.getElementById('carType').value;
+            
+            // Simulate API delay
+            setTimeout(() => {
+                const filteredCars = carDatabase.filter(car => {
+                    const meetsPassengerReq = car.passengers >= passengers;
+                    const meetsPriceReq = car.price <= maxPrice;
+                    const meetsTypeReq = type === 'all' || car.type === type;
+                    
+                    return meetsPassengerReq && meetsPriceReq && meetsTypeReq;
+                });
+                
+                displayResults(filteredCars);
+            }, 1000);
+        }
+
+        // Function to display results
+        function displayResults(cars) {
+            loading.classList.add('hidden');
+            results.classList.remove('hidden');
+            carResults.innerHTML = '';
+            
+            if (cars.length === 0) {
+                carResults.innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <h3 class="text-xl font-medium text-gray-700 mb-2">No vehicles found</h3>
+                        <p class="text-gray-500">Try adjusting your search criteria</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            cars.sort((a, b) => a.price - b.price);
+            
+            cars.forEach(car => {
+                const carCard = document.createElement('div');
+                carCard.className = 'car-card bg-white rounded-lg shadow-md overflow-hidden fade-in';
+                carCard.innerHTML = `
+                    <div class="relative h-48 overflow-hidden">
+                        <img src="https://placehold.co/600x400?text=${car.make}+${car.model}+${car.year}" 
+                             alt="${car.year} ${car.make} ${car.model} in a dynamic pose showing front and side profile" 
+                             class="w-full h-full object-cover"
+                             onerror="this.src='https://placehold.co/600x400?text=Car+Image+Not+Available'">
+                        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
+                            <h3 class="text-white text-xl font-semibold">${car.year} ${car.make} ${car.model}</h3>
+                            <p class="text-white/90 text-sm">${car.type.charAt(0).toUpperCase() + car.type.slice(1)}</p>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-2xl font-bold text-blue-600">$${car.price.toLocaleString()}</span>
+                            <span class="bg-gray-100 text-gray-700 text-xs font-medium px-2.5 py-0.5 rounded">${car.passengers} Passengers</span>
+                        </div>
+                        <p class="text-gray-600 mb-4">${car.description}</p>
+                        
+                        <div class="border-t border-gray-200 pt-3 mt-3">
+                            <h4 class="text-sm font-medium text-gray-800 mb-2">Key Features:</h4>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                ${car.features.map(feature => `<li class="flex items-center"><i class="fas fa-check text-green-500 mr-2 text-xs opacity-70"></i> ${feature}</li>`).join('')}
+                            </ul>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 mt-4 text-center">
+                            <div class="bg-blue-50 rounded p-2">
+                                <span class="block text-sm text-blue-700 font-medium">City MPG</span>
+                                <span class="text-blue-600 text-lg font-bold">${car.cityMPG}</span>
+                            </div>
+                            <div class="bg-green-50 rounded p-2">
+                                <span class="block text-sm text-green-700 font-medium">Highway MPG</span>
+                                <span class="text-green-600 text-lg font-bold">${car.highwayMPG}</span>
+                            </div>
+                        </div>
+                        
+                        <button class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded transition duration-150">
+                            View Details
+                        </button>
+                    </div>
+                `;
+                
+                // Add click event to view details button
+                const viewBtn = carCard.querySelector('button');
+                viewBtn.addEventListener('click', () => {
+                    alert(`Redirecting to ${car.make} ${car.model} details page...\n\nIn a real application, this would link to the car's webpage or pricing tool.`);
+                });
+                
+                carResults.appendChild(carCard);
+            });
+        }
+
+        // Function to refine search
+        function refineSearch() {
+            results.classList.add('hidden');
+            document.querySelector('main > div:first-child').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
